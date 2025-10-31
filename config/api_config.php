@@ -1,0 +1,108 @@
+<?php
+class ApiConfig {
+    // Configuración para la base de datos de tokens
+    const DB_HOST = 'localhost';
+    const DB_NAME = 'cliente_api';
+    const DB_USER = 'root';
+    const DB_PASS = 'root'; // Para MAMP
+    
+    // Configuración para el sistema principal
+    const SYSTEM_DB_HOST = 'localhost';
+    const SYSTEM_DB_NAME = 'mototaxis_huanta'; // Cambia por tu BD real del sistema
+    const SYSTEM_DB_USER = 'root';
+    const SYSTEM_DB_PASS = 'root'; // Para MAMP
+    
+    const API_KEY_HEADER = 'X-API-Token';
+    const ALLOWED_ORIGINS = ['*'];
+    
+    public static function getTokenDB() {
+        try {
+            $pdo = new PDO(
+                "mysql:host=" . self::DB_HOST . ";dbname=" . self::DB_NAME . ";charset=utf8mb4",
+                self::DB_USER,
+                self::DB_PASS,
+                [
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                    PDO::ATTR_EMULATE_PREPARES => false
+                ]
+            );
+            return $pdo;
+        } catch (PDOException $e) {
+            error_log("Error conexión BD tokens: " . $e->getMessage());
+            throw new Exception("Error de conexión a la base de datos de tokens");
+        }
+    }
+    
+    public static function getSystemDB() {
+        try {
+            $pdo = new PDO(
+                "mysql:host=" . self::SYSTEM_DB_HOST . ";dbname=" . self::SYSTEM_DB_NAME . ";charset=utf8mb4",
+                self::SYSTEM_DB_USER,
+                self::SYSTEM_DB_PASS,
+                [
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                    PDO::ATTR_EMULATE_PREPARES => false
+                ]
+            );
+            return $pdo;
+        } catch (PDOException $e) {
+            error_log("Error conexión BD sistema: " . $e->getMessage());
+            throw new Exception("Error de conexión al sistema principal");
+        }
+    }
+    
+    public static function enableCORS() {
+        header("Access-Control-Allow-Origin: *");
+        header("Access-Control-Allow-Methods: GET, POST, PUT, OPTIONS");
+        header("Access-Control-Allow-Headers: X-API-Token, Content-Type, Authorization, X-Requested-With");
+        header("Access-Control-Allow-Credentials: true");
+        
+        if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+            http_response_code(200);
+            exit;
+        }
+        
+        header('Content-Type: application/json; charset=utf-8');
+    }
+    
+    public static function getTokenFromHeaders() {
+        // Primero buscar en headers personalizados
+        $headers = getallheaders();
+        
+        if (isset($headers[self::API_KEY_HEADER])) {
+            return $headers[self::API_KEY_HEADER];
+        }
+        
+        // Buscar en Authorization header
+        if (isset($headers['Authorization'])) {
+            $auth = $headers['Authorization'];
+            if (preg_match('/Bearer\s+(.*)$/i', $auth, $matches)) {
+                return $matches[1];
+            }
+            return $auth;
+        }
+        
+        // Buscar en $_SERVER
+        if (isset($_SERVER['HTTP_X_API_TOKEN'])) {
+            return $_SERVER['HTTP_X_API_TOKEN'];
+        }
+        
+        if (isset($_SERVER['HTTP_AUTHORIZATION'])) {
+            $auth = $_SERVER['HTTP_AUTHORIZATION'];
+            if (preg_match('/Bearer\s+(.*)$/i', $auth, $matches)) {
+                return $matches[1];
+            }
+            return $auth;
+        }
+        
+        // Buscar en $_GET como último recurso
+        if (isset($_GET['token'])) {
+            return $_GET['token'];
+        }
+        
+        return null;
+    }
+}
+?>
