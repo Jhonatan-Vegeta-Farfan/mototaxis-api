@@ -13,7 +13,12 @@ class ApiConfig {
     const SYSTEM_DB_PASS = 'root'; // Para MAMP
     
     const API_KEY_HEADER = 'X-API-Token';
-    const ALLOWED_ORIGINS = ['*'];
+    const ALLOWED_ORIGINS = ['https://mototaxis-huanta.dpweb2024.com',
+    'https://localhost:8888',
+    'https://127.0.0.1:8888',
+    'https://mototaxis-huanta.dpweb2024.com/api',
+    'https://localhost:3000',
+    '*'];
     
     public static function getTokenDB() {
         try {
